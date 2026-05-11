@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Hospital Vida Plena — Painel Estratégico BSC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    /* DARK THEME - laranja, azul escuro, preto/cinza */
+    --bg:#0A0E14;
+    --surface:#11161E;
+    --surface-2:#161D27;
+    --surface-3:#1C2531;
+    --line:#222C3A;
+    --line-2:#2A3645;
+    --navy:#143963;
+    --navy-2:#1E4A7C;
+    --navy-3:#2A5D96;
+    --orange:#F26A1F;
+    --orange-2:#FF8A3D;
+    --orange-soft:rgba(242,106,31,0.14);
+    --text:#E6EDF5;
+    --text-2:#B4BFCC;
+    --muted:#7A8696;
+    --green:#2ED391;
+    --green-soft:rgba(46,211,145,0.14);
+    --yellow:#F5B83D;
+    --yellow-soft:rgba(245,184,61,0.14);
+    --red:#F04A5E;
+    --red-soft:rgba(240,74,94,0.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--text);font-family:'Manrope',sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .display{font-family:'Fraunces',serif;font-weight:600;letter-spacing:-0.01em}
+
+  /* Scrollbar dark */
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:5px}
+  ::-webkit-scrollbar-thumb:hover{background:#3a485a}
+
+  /* ===== SHELL ===== */
+  .shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+
+  /* ===== SIDEBAR ===== */
+  .sidebar{background:#070A0F;color:var(--text-2);padding:28px 18px;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 6px 24px;border-bottom:1px solid var(--line);margin-bottom:24px}
+  .brand-mark{width:36px;height:36px;border-radius:9px;background:var(--orange);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px;flex-shrink:0;box-shadow:0 4px 16px rgba(242,106,31,.4)}
+  .brand-text .brand-name{color:white;font-weight:700;font-size:15px;letter-spacing:-0.01em;line-height:1.1}
+  .brand-text .brand-sub{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:3px}
+
+  .nav-label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);padding:14px 8px 8px;font-weight:600}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--text-2);font-weight:500;font-size:13.5px;transition:all .15s;margin-bottom:2px;border-left:2px solid transparent}
+  .nav-item:hover{background:var(--surface);color:white}
+  .nav-item.active{background:var(--orange-soft);color:white;border-left-color:var(--orange)}
+  .nav-item .icon{width:18px;height:18px;flex-shrink:0;opacity:.85}
+  .nav-item.active .icon{opacity:1;color:var(--orange)}
+
+  .sidebar-footer{padding:18px 8px 0;font-size:11px;color:var(--muted);border-top:1px solid var(--line);margin-top:24px}
+
+  /* ===== MAIN ===== */
+  .main{padding:0;overflow-x:hidden;background:var(--bg)}
+  .topbar{background:var(--surface);padding:16px 36px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+  .topbar-left .crumb{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:600}
+  .topbar-left h1{font-size:22px;margin-top:2px;color:white;font-weight:600}
+  .topbar-right{display:flex;gap:10px;align-items:center;position:relative}
+
+  .filter{background:var(--surface-2);border:1px solid var(--line);padding:8px 14px;border-radius:7px;font-size:12.5px;color:var(--text);font-family:inherit;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:8px;transition:all .15s}
+  .filter svg{width:14px;height:14px}
+  .filter:hover{border-color:var(--orange);background:var(--surface-3)}
+  .filter.active{border-color:var(--orange);background:var(--orange-soft);color:var(--orange-2)}
+  .filter-pill{background:var(--orange);color:white;padding:8px 16px;border-radius:7px;font-size:12.5px;font-weight:600}
+
+  /* ===== DROPDOWN DE PERÍODO ===== */
+  .period-dropdown{position:absolute;top:calc(100% + 8px);right:140px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:14px;width:340px;box-shadow:0 12px 40px rgba(0,0,0,.5);display:none;z-index:100}
+  .period-dropdown.open{display:block;animation:dropIn .18s ease}
+  @keyframes dropIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .period-section{margin-bottom:12px}
+  .period-section:last-child{margin-bottom:0}
+  .period-section-label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);font-weight:700;margin-bottom:8px}
+  .period-modes{display:flex;gap:6px;margin-bottom:12px}
+  .period-mode{flex:1;padding:7px 10px;border-radius:6px;background:var(--surface-3);border:1px solid var(--line);color:var(--text-2);font-size:11.5px;font-weight:600;cursor:pointer;text-align:center;transition:all .12s}
+  .period-mode:hover{color:white}
+  .period-mode.selected{background:var(--orange);color:white;border-color:var(--orange)}
+  .month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .month-cell{padding:8px 6px;border-radius:6px;background:var(--surface-3);border:1px solid var(--line);color:var(--text-2);font-size:11.5px;font-weight:600;cursor:pointer;text-align:center;transition:all .12s}
+  .month-cell:hover{border-color:var(--orange);color:white}
+  .month-cell.selected{background:var(--orange);color:white;border-color:var(--orange)}
+  .month-cell.in-range{background:var(--orange-soft);color:var(--orange-2);border-color:var(--orange)}
+  .month-cell.disabled{opacity:.3;cursor:not-allowed;pointer-events:none}
+  .year-row{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .year-row .yr-btn{padding:5px 10px;background:var(--surface-3);border:1px solid var(--line);color:var(--text);border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit}
+  .year-row .yr-btn:hover{border-color:var(--orange);color:var(--orange-2)}
+  .year-row .yr-display{font-family:'Fraunces',serif;font-size:18px;font-weight:600;color:white}
+  .period-actions{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .period-actions button{flex:1;padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid var(--line)}
+  .btn-secondary{background:transparent;color:var(--text-2)}
+  .btn-secondary:hover{color:white;border-color:var(--text-2)}
+  .btn-primary{background:var(--orange);color:white;border-color:var(--orange) !important}
+  .btn-primary:hover{background:var(--orange-2)}
+
+  .page{padding:28px 36px;display:none;animation:fadeIn .25s ease}
+  .page.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* Banner de filtro ativo */
+  .filter-banner{background:linear-gradient(90deg,var(--orange-soft) 0%,transparent 100%);border:1px solid var(--orange);border-radius:8px;padding:10px 16px;margin-bottom:18px;display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--orange-2)}
+  .filter-banner strong{color:white;font-weight:600}
+  .filter-banner .clear{margin-left:auto;color:var(--muted);cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;font-weight:600}
+  .filter-banner .clear:hover{color:var(--orange-2)}
+
+  /* ===== HEADER DA PÁGINA ===== */
+  .page-head{margin-bottom:22px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+  .page-head h2{font-size:26px;font-weight:600;color:white;letter-spacing:-0.015em}
+  .page-head .desc{color:var(--muted);font-size:13.5px;margin-top:4px;max-width:580px}
+  .page-head .badge{background:var(--orange-soft);color:var(--orange-2);padding:6px 14px;border-radius:20px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;white-space:nowrap;border:1px solid var(--orange)}
+
+  /* ===== KPI CARDS ===== */
+  .kpi-grid{display:grid;gap:16px;margin-bottom:22px}
+  .kpi-grid.cols-4{grid-template-columns:repeat(4,1fr)}
+  .kpi-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+  .kpi-grid.cols-2{grid-template-columns:repeat(2,1fr)}
+
+  .kpi-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
+  .kpi-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.4);border-color:var(--line-2)}
+  .kpi-card .stripe{position:absolute;top:0;left:0;right:0;height:3px;background:var(--orange)}
+  .kpi-card.green .stripe{background:var(--green)}
+  .kpi-card.yellow .stripe{background:var(--yellow)}
+  .kpi-card.red .stripe{background:var(--red)}
+
+  .kpi-label{font-size:11.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(46,211,145,.6)}
+  .status-dot.yellow{background:var(--yellow);box-shadow:0 0 8px rgba(245,184,61,.6)}
+  .status-dot.red{background:var(--red);box-shadow:0 0 8px rgba(240,74,94,.6)}
+
+  .kpi-value{font-family:'Fraunces',serif;font-size:34px;font-weight:600;color:white;margin:10px 0 6px;letter-spacing:-0.02em;line-height:1}
+  .kpi-value .unit{font-size:18px;color:var(--muted);font-family:'Manrope',sans-serif;font-weight:500;margin-left:3px}
+
+  .kpi-meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px}
+  .kpi-meta .meta-item{color:var(--muted)}
+  .kpi-meta .meta-item strong{color:var(--text);font-weight:600}
+  .delta{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:5px;font-weight:700;font-size:11px}
+  .delta.up{background:var(--green-soft);color:var(--green)}
+  .delta.down{background:var(--red-soft);color:var(--red)}
+  .delta.up-good{background:var(--green-soft);color:var(--green)}
+  .delta.down-good{background:var(--green-soft);color:var(--green)}
+
+  .kpi-progress{height:5px;background:var(--surface-3);border-radius:3px;margin-top:12px;overflow:hidden}
+  .kpi-progress .fill{height:100%;background:var(--orange);border-radius:3px;transition:width .8s ease}
+  .kpi-card.green .kpi-progress .fill{background:var(--green)}
+  .kpi-card.yellow .kpi-progress .fill{background:var(--yellow)}
+  .kpi-card.red .kpi-progress .fill{background:var(--red)}
+
+  /* ===== CHART CARDS ===== */
+  .chart-grid{display:grid;gap:16px;margin-bottom:22px}
+  .chart-grid.cols-2{grid-template-columns:1fr 1fr}
+  .chart-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+  .chart-grid.split{grid-template-columns:2fr 1fr}
+  .chart-grid.split-rev{grid-template-columns:1fr 2fr}
+
+  .chart-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;position:relative}
+  .chart-card .ch-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;gap:12px}
+  .chart-card .ch-title{font-weight:600;color:white;font-size:14.5px;letter-spacing:-0.005em}
+  .chart-card .ch-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .chart-card .ch-tag{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;padding:4px 9px;border-radius:5px;background:var(--orange-soft);color:var(--orange-2);white-space:nowrap;border:1px solid rgba(242,106,31,0.3)}
+  .chart-card .ch-tag.navy{background:rgba(30,74,124,0.3);color:#7eb1e0;border-color:var(--navy-2)}
+  .chart-card canvas{max-height:280px}
+
+  /* ===== HERO ===== */
+  .hero{background:linear-gradient(135deg,#0F1B2E 0%,#1A2D4A 60%,#214275 100%);color:white;border-radius:14px;padding:28px;margin-bottom:22px;display:grid;grid-template-columns:1.4fr 1fr;gap:32px;position:relative;overflow:hidden;border:1px solid var(--navy-2)}
+  .hero::before{content:"";position:absolute;top:-60px;right:-60px;width:280px;height:280px;background:radial-gradient(circle,rgba(242,106,31,.30) 0%,transparent 70%);border-radius:50%}
+  .hero::after{content:"";position:absolute;bottom:-40px;left:30%;width:180px;height:180px;background:radial-gradient(circle,rgba(255,138,61,.18) 0%,transparent 70%);border-radius:50%}
+  .hero-left{position:relative;z-index:1}
+  .hero-left .eyebrow{font-size:11.5px;text-transform:uppercase;letter-spacing:0.1em;color:var(--orange-2);font-weight:700;margin-bottom:10px}
+  .hero-left h2{font-family:'Fraunces',serif;font-size:32px;line-height:1.1;font-weight:600;margin-bottom:14px;letter-spacing:-0.015em;color:white}
+  .hero-left p{font-size:13.5px;color:#bdcde2;line-height:1.6;max-width:480px}
+  .hero-summary{display:grid;grid-template-columns:1fr 1fr;gap:14px;position:relative;z-index:1}
+  .hero-stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);padding:16px;border-radius:10px;backdrop-filter:blur(10px)}
+  .hero-stat .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;color:#a8bcd6;font-weight:600}
+  .hero-stat .val{font-family:'Fraunces',serif;font-size:24px;font-weight:600;margin-top:4px;letter-spacing:-0.01em;color:white}
+  .hero-stat .sub{font-size:11px;color:#93acca;margin-top:2px}
+
+  /* ===== STATUS PANEL ===== */
+  .status-panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:22px}
+  .status-panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .status-panel-head h3{font-size:14.5px;color:white;font-weight:600}
+  .status-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .status-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;padding:12px 14px;background:var(--surface-2);border-radius:8px;border-left:3px solid var(--green)}
+  .status-row.yellow{border-left-color:var(--yellow)}
+  .status-row.red{border-left-color:var(--red)}
+  .status-row .num{font-family:'Fraunces',serif;font-size:14px;font-weight:600;color:var(--muted);width:22px}
+  .status-row .name{font-size:13px;font-weight:600;color:white}
+  .status-row .sub{font-size:11px;color:var(--muted);margin-top:1px}
+  .status-row .val{font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:white;text-align:right}
+  .status-row .pill{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;padding:3px 8px;border-radius:4px;background:var(--green-soft);color:var(--green);white-space:nowrap;border:1px solid rgba(46,211,145,0.3)}
+  .status-row.yellow .pill{background:var(--yellow-soft);color:var(--yellow);border-color:rgba(245,184,61,0.3)}
+  .status-row.red .pill{background:var(--red-soft);color:var(--red);border-color:rgba(240,74,94,0.3)}
+
+  /* ===== TABLES ===== */
+  .data-table{width:100%;border-collapse:collapse;font-size:13px}
+  .data-table th{text-align:left;padding:10px 14px;background:var(--surface-2);color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--line);position:sticky;top:0}
+  .data-table td{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--text)}
+  .data-table tr:last-child td{border-bottom:none}
+  .data-table .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+  .data-table .strong{font-weight:600;color:white}
+  .data-table tr:hover td{background:var(--surface-2)}
+
+  /* ===== BAR LIST ===== */
+  .bar-list{display:flex;flex-direction:column;gap:11px}
+  .bar-item{display:grid;grid-template-columns:130px 1fr 60px;gap:12px;align-items:center;font-size:12.5px}
+  .bar-item .bar-label{color:var(--text);font-weight:500}
+  .bar-item .bar-track{height:8px;background:var(--surface-3);border-radius:4px;overflow:hidden;position:relative}
+  .bar-item .bar-fill{height:100%;background:var(--orange);border-radius:4px}
+  .bar-item .bar-fill.navy{background:var(--navy-3)}
+  .bar-item .bar-val{text-align:right;font-weight:600;color:white;font-variant-numeric:tabular-nums}
+
+  /* ===== DEFINITION BOX ===== */
+  .def-box{background:linear-gradient(135deg,var(--surface) 0%,var(--surface-2) 100%);color:white;border-radius:12px;padding:22px;margin-bottom:22px;border:1px solid var(--line);border-left:3px solid var(--orange)}
+  .def-box h4{font-family:'Fraunces',serif;font-size:18px;margin-bottom:6px;font-weight:600;color:white}
+  .def-box p{color:var(--text-2);font-size:13px;line-height:1.6}
+  .def-box .formula{margin-top:12px;background:rgba(0,0,0,.4);padding:10px 14px;border-radius:8px;font-family:'JetBrains Mono','Courier New',monospace;font-size:12.5px;color:var(--orange-2);border-left:3px solid var(--orange)}
+
+  /* ===== INSIGHTS ===== */
+  .insights{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .insight{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;border-top:3px solid var(--orange)}
+  .insight.green{border-top-color:var(--green)}
+  .insight.red{border-top-color:var(--red)}
+  .insight h5{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--orange-2);font-weight:700;margin-bottom:6px}
+  .insight.green h5{color:var(--green)}
+  .insight.red h5{color:var(--red)}
+  .insight p{font-size:12.5px;color:var(--text-2);line-height:1.5}
+  .insight p strong{color:white}
+
+  /* ===== BASE DE DADOS — UPLOAD AREA ===== */
+  .upload-zone{background:var(--surface);border:2px dashed var(--line-2);border-radius:14px;padding:44px 30px;text-align:center;transition:all .2s;cursor:pointer;margin-bottom:22px}
+  .upload-zone:hover,.upload-zone.dragging{border-color:var(--orange);background:var(--orange-soft)}
+  .upload-zone .up-icon{width:54px;height:54px;margin:0 auto 14px;background:var(--orange-soft);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--orange);border:1px solid rgba(242,106,31,0.3)}
+  .upload-zone .up-icon svg{width:26px;height:26px}
+  .upload-zone h3{font-size:17px;color:white;font-weight:600;margin-bottom:6px}
+  .upload-zone p{font-size:13px;color:var(--muted);margin-bottom:14px}
+  .upload-zone .up-formats{font-size:11px;color:var(--muted);margin-top:10px}
+  .upload-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:var(--orange);color:white;border-radius:8px;font-weight:600;font-size:13px;border:none;cursor:pointer;font-family:inherit;transition:background .15s}
+  .upload-btn:hover{background:var(--orange-2)}
+  .upload-btn svg{width:16px;height:16px}
+
+  .db-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+  .db-stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .db-stat .s-label{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);font-weight:600}
+  .db-stat .s-value{font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:white;margin-top:4px}
+  .db-stat .s-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+  .db-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+  .db-tab{padding:8px 14px;border-radius:6px;background:transparent;color:var(--text-2);font-size:12.5px;font-weight:600;cursor:pointer;border:none;font-family:inherit;display:flex;align-items:center;gap:6px;transition:all .12s}
+  .db-tab:hover{color:white;background:var(--surface-2)}
+  .db-tab.active{background:var(--orange);color:white}
+  .db-tab .count{font-size:10.5px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,0.18);color:white;font-weight:700}
+  .db-tab:not(.active) .count{background:var(--surface-3);color:var(--muted)}
+
+  .db-search{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+  .db-search input{flex:1;background:var(--surface);border:1px solid var(--line);color:var(--text);padding:10px 14px;border-radius:8px;font-family:inherit;font-size:13px;outline:none;transition:border-color .15s}
+  .db-search input:focus{border-color:var(--orange)}
+  .db-search input::placeholder{color:var(--muted)}
+  .db-export{padding:10px 16px;background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .db-export:hover{border-color:var(--orange);color:var(--orange-2)}
+  .db-export svg{width:14px;height:14px}
+
+  .db-table-wrap{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:560px;overflow-y:auto}
+
+  .db-pagination{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--surface-2);border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .db-pagination button{background:var(--surface-3);border:1px solid var(--line);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600}
+  .db-pagination button:hover:not(:disabled){border-color:var(--orange);color:var(--orange-2)}
+  .db-pagination button:disabled{opacity:.4;cursor:not-allowed}
+  .db-pagination .page-info{color:white;font-weight:600}
+
+  .db-empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .db-empty .em-icon{width:60px;height:60px;margin:0 auto 16px;background:var(--surface-2);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .db-empty h4{color:white;font-size:17px;font-weight:600;margin-bottom:6px}
+  .db-empty p{font-size:13px;max-width:400px;margin:0 auto}
+
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--surface-2);border:1px solid var(--line);border-left:3px solid var(--green);padding:14px 18px;border-radius:8px;color:white;font-size:13px;font-weight:500;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:1000;transform:translateY(100px);opacity:0;transition:all .25s;max-width:380px}
+  .toast.show{transform:translateY(0);opacity:1}
+  .toast.error{border-left-color:var(--red)}
+  .toast .toast-icon{width:18px;height:18px;flex-shrink:0;color:var(--green)}
+  .toast.error .toast-icon{color:var(--red)}
+
+  /* responsive */
+  @media (max-width:1100px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{position:relative;height:auto}
+    .kpi-grid.cols-4{grid-template-columns:repeat(2,1fr)}
+    .chart-grid.cols-2,.chart-grid.split,.chart-grid.split-rev,.chart-grid.cols-3{grid-template-columns:1fr}
+    .hero{grid-template-columns:1fr}
+    .status-list{grid-template-columns:1fr}
+    .insights{grid-template-columns:1fr}
+    .db-summary{grid-template-columns:repeat(2,1fr)}
+    .period-dropdown{right:0;width:300px}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">+</div>
+      <div class="brand-text">
+        <div class="brand-name">Vida Plena</div>
+        <div class="brand-sub">Painel BSC</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Painel Estratégico</div>
+
+    <div class="nav-item active" data-page="overview">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      Visão Geral
+    </div>
+
+    <div class="nav-label">Perspectivas BSC</div>
+
+    <div class="nav-item" data-page="financeiro">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Financeiro
+    </div>
+    <div class="nav-item" data-page="clientes">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Clientes / Mercado
+    </div>
+    <div class="nav-item" data-page="processos">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h7v7H3z"/><path d="M14 3h7v7h-7z"/><path d="M14 14h7v7h-7z"/><path d="M3 14h7v7H3z"/></svg>
+      Processos Internos
+    </div>
+    <div class="nav-item" data-page="aprendizado">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      Aprend. e Crescimento
+    </div>
+
+    <div class="nav-label">Dados</div>
+    <div class="nav-item" data-page="dados">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+      Base de Dados
+    </div>
+
+    <div class="sidebar-footer">
+      Hospital Vida Plena · Itajaí (SC)<br>
+      <span id="period-display">Período: Jan – Dez 2025</span>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="crumb" id="crumb">PAINEL · VISÃO GERAL</div>
+        <h1 id="page-title">Visão Geral Executiva</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="filter" id="period-btn" onclick="togglePeriod()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span id="period-label">Jan – Dez 2025</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+
+        <div class="filter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Todos os setores
+        </div>
+        <div class="filter-pill">Diretoria</div>
+
+        <!-- Dropdown -->
+        <div class="period-dropdown" id="period-dropdown">
+          <div class="period-section">
+            <div class="period-section-label">Modo de seleção</div>
+            <div class="period-modes">
+              <div class="period-mode" data-mode="month">Mês único</div>
+              <div class="period-mode" data-mode="range">Intervalo</div>
+              <div class="period-mode selected" data-mode="year">Ano inteiro</div>
+            </div>
+          </div>
+
+          <div class="period-section">
+            <div class="period-section-label">Ano</div>
+            <div class="year-row">
+              <button class="yr-btn" onclick="changeYear(-1)">‹</button>
+              <span class="yr-display" id="yr-display">2025</span>
+              <button class="yr-btn" onclick="changeYear(1)">›</button>
+            </div>
+          </div>
+
+          <div class="period-section">
+            <div class="period-section-label">Meses</div>
+            <div class="month-grid" id="month-grid"></div>
+          </div>
+
+          <div class="period-actions">
+            <button class="btn-secondary" onclick="resetPeriod()">Limpar</button>
+            <button class="btn-primary" onclick="applyPeriod()">Aplicar</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ====================================================== -->
+    <!-- PÁGINA 1 — VISÃO GERAL                                   -->
+    <!-- ====================================================== -->
+    <section class="page active" id="overview">
+
+      <div id="filter-banner-overview"></div>
+
+      <!-- HERO -->
+      <div class="hero">
+        <div class="hero-left">
+          <div class="eyebrow" id="hero-eyebrow">Balanced Scorecard · 2025</div>
+          <h2 id="hero-title">O hospital fechou o ano com 7 dos 8 indicadores dentro da meta.</h2>
+          <p id="hero-desc">Painel consolidado das quatro perspectivas do BSC para apoiar a diretoria na tomada de decisão. Os indicadores assistenciais e financeiros mostram melhoria consistente ao longo dos 12 meses, com a meta de margem operacional alcançada em dezembro.</p>
+        </div>
+        <div class="hero-summary">
+          <div class="hero-stat">
+            <div class="lbl">Receita Total</div>
+            <div class="val" id="hero-receita">R$ 164,9 mi</div>
+            <div class="sub" id="hero-receita-sub">no período selecionado</div>
+          </div>
+          <div class="hero-stat">
+            <div class="lbl">Atendimentos</div>
+            <div class="val" id="hero-atend">108,4 mil</div>
+            <div class="sub" id="hero-atend-sub">soma do período</div>
+          </div>
+          <div class="hero-stat">
+            <div class="lbl">Internações</div>
+            <div class="val" id="hero-int">8.565</div>
+            <div class="sub" id="hero-int-sub">soma do período</div>
+          </div>
+          <div class="hero-stat">
+            <div class="lbl">Colaboradores</div>
+            <div class="val">938</div>
+            <div class="sub">ativos em dezembro</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid cols-4" id="kpi-overview"></div>
+
+      <div class="chart-grid split">
+        <div class="chart-card">
+          <div class="ch-head">
+            <div>
+              <div class="ch-title">Evolução dos KPIs estratégicos</div>
+              <div class="ch-sub" id="trend-sub">Indicadores em base 100 — visão consolidada do período</div>
+            </div>
+            <div class="ch-tag navy">Trend</div>
+          </div>
+          <canvas id="chartTrend"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="ch-head">
+            <div>
+              <div class="ch-title">Status dos indicadores</div>
+              <div class="ch-sub">Quantos KPIs em cada faixa</div>
+            </div>
+          </div>
+          <canvas id="chartStatus"></canvas>
+        </div>
+      </div>
+
+      <div class="status-panel">
+        <div class="status-panel-head">
+          <h3>Resumo executivo dos 8 indicadores</h3>
+          <div style="font-size:11.5px;color:var(--muted)" id="status-period">Status no período</div>
+        </div>
+        <div class="status-list" id="status-list"></div>
+      </div>
+
+      <div class="insights">
+        <div class="insight green">
+          <h5>↑ Maior conquista</h5>
+          <p><strong>Tempo de atendimento caiu 37%</strong> (de 95 para 59,5 min) graças à reorganização do fluxo de triagem e adequação da escala médica no PA.</p>
+        </div>
+        <div class="insight">
+          <h5>→ Em transição</h5>
+          <p><strong>Ocupação de leitos a 80%</strong>, ainda 5pp abaixo da meta. Plano para Q1/2026 prevê integração mais ágil entre emergência e internação.</p>
+        </div>
+        <div class="insight red">
+          <h5>↓ Atenção contínua</h5>
+          <p><strong>Infecção hospitalar fechou em 2,16%</strong>, próxima da meta de 2%. CCIH manterá auditorias mensais e reforço de treinamentos.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ====================================================== -->
+    <!-- PÁGINA 2 — FINANCEIRO                                   -->
+    <!-- ====================================================== -->
+    <section class="page" id="financeiro">
+
+      <div id="filter-banner-financeiro"></div>
+
+      <div class="page-head">
+        <div>
+          <h2>Perspectiva Financeira</h2>
+          <div class="desc">Sustentabilidade econômica do hospital — capacidade de gerar receita, controlar custos e investir em melhorias estruturais e tecnológicas.</div>
+        </div>
+        <div class="badge">2 KPIs · Diretoria Financeira</div>
+      </div>
+
+      <div class="kpi-grid cols-2" id="kpi-financeiro"></div>
+
+      <div class="def-box">
+        <h4>Como interpretar a Margem Operacional</h4>
+        <p>Mede o percentual da receita que sobra após cobrir todos os custos e despesas operacionais. Quanto maior, mais saudável a operação e maior a capacidade de reinvestimento em estrutura, tecnologia e pessoal.</p>
+        <div class="formula">Margem = ((Receita − Custos − Despesas) / Receita) × 100</div>
+      </div>
+
+      <div class="chart-grid cols-2">
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Margem Operacional vs. meta</div><div class="ch-sub">Evolução mensal — meta 12%</div></div><div class="ch-tag">Mensal</div></div>
+          <canvas id="chartMargem"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Custo por paciente atendido</div><div class="ch-sub">R$ por atendimento — meta R$ 1.500</div></div><div class="ch-tag">Mensal</div></div>
+          <canvas id="chartCusto"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid split-rev">
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Glosas mensais</div><div class="ch-sub">Receita perdida</div></div><div class="ch-tag">R$</div></div>
+          <canvas id="chartGlosas"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Estrutura financeira mensal</div><div class="ch-sub">Receita, Custos e Despesas (R$)</div></div><div class="ch-tag navy">Composição</div></div>
+          <canvas id="chartFinComp"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="ch-head"><div><div class="ch-title">Detalhamento financeiro mensal</div><div class="ch-sub">Valores em R$ — fechamento contábil mensal</div></div><div class="ch-tag navy">Detalhe</div></div>
+        <table class="data-table"><thead><tr><th>Mês</th><th class="num">Receita</th><th class="num">Custos</th><th class="num">Despesas</th><th class="num">Glosas</th><th class="num">Margem %</th><th class="num">Custo / Pac.</th></tr></thead><tbody id="tabFinanceiro"></tbody></table>
+      </div>
+
+    </section>
+
+    <!-- ====================================================== -->
+    <!-- PÁGINA 3 — CLIENTES                                     -->
+    <!-- ====================================================== -->
+    <section class="page" id="clientes">
+
+      <div id="filter-banner-clientes"></div>
+
+      <div class="page-head">
+        <div>
+          <h2>Perspectiva Clientes / Mercado</h2>
+          <div class="desc">Como o paciente percebe o hospital — qualidade do atendimento, tempo de espera e fidelização. A voz do cliente é o termômetro da qualidade percebida.</div>
+        </div>
+        <div class="badge">2 KPIs · Qualidade & PA</div>
+      </div>
+
+      <div class="kpi-grid cols-2" id="kpi-clientes"></div>
+
+      <div class="def-box">
+        <h4>O que está por trás dessas conquistas</h4>
+        <p>A reorganização do fluxo de triagem (Manchester), a adequação da escala médica no PA e o programa de humanização explicam o salto na satisfação e a queda do tempo de atendimento. A meta de 90% de satisfação foi atingida com base em mais de 14 mil respostas no ano.</p>
+      </div>
+
+      <div class="chart-grid cols-2">
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Evolução da satisfação</div><div class="ch-sub">% positivas vs meta de 90%</div></div><div class="ch-tag">Mensal</div></div>
+          <canvas id="chartSat"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Tempo médio de atendimento</div><div class="ch-sub">Em minutos — meta ≤ 60 min</div></div><div class="ch-tag">Mensal</div></div>
+          <canvas id="chartTempo"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-grid cols-2">
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Satisfação por setor</div><div class="ch-sub">% de pacientes satisfeitos por área</div></div><div class="ch-tag">Setores</div></div>
+          <div class="bar-list" style="margin-top:8px">
+            <div class="bar-item"><div class="bar-label">Maternidade</div><div class="bar-track"><div class="bar-fill" style="width:97%"></div></div><div class="bar-val">86,8%</div></div>
+            <div class="bar-item"><div class="bar-label">Ambulatório</div><div class="bar-track"><div class="bar-fill" style="width:96%"></div></div><div class="bar-val">86,3%</div></div>
+            <div class="bar-item"><div class="bar-label">Pronto Atendimento</div><div class="bar-track"><div class="bar-fill" style="width:95%"></div></div><div class="bar-val">85,7%</div></div>
+            <div class="bar-item"><div class="bar-label">Internação Cirúrgica</div><div class="bar-track"><div class="bar-fill" style="width:95%"></div></div><div class="bar-val">85,5%</div></div>
+            <div class="bar-item"><div class="bar-label">Internação Clínica</div><div class="bar-track"><div class="bar-fill" style="width:94%"></div></div><div class="bar-val">84,4%</div></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Distribuição por convênio</div><div class="ch-sub">% dos atendimentos por fonte pagadora</div></div><div class="ch-tag navy">Mix</div></div>
+          <canvas id="chartConv"></canvas>
+        </div>
+      </div>
+
+      <div class="insights">
+        <div class="insight green"><h5>Mais bem avaliada</h5><p><strong>Maternidade lidera</strong> com 86,8% de satisfação — humanização do parto e acolhimento da família são diferenciais reconhecidos.</p></div>
+        <div class="insight"><h5>Maior volume</h5><p><strong>SUS responde por 45%</strong> dos atendimentos, refletindo o papel do hospital como referência regional pública.</p></div>
+        <div class="insight"><h5>Próximo passo</h5><p>Implantar pesquisa NPS por etapa do atendimento (chegada, espera, consulta, alta) em 2026.</p></div>
+      </div>
+
+    </section>
+
+    <!-- ====================================================== -->
+    <!-- PÁGINA 4 — PROCESSOS                                    -->
+    <!-- ====================================================== -->
+    <section class="page" id="processos">
+
+      <div id="filter-banner-processos"></div>
+
+      <div class="page-head">
+        <div>
+          <h2>Perspectiva Processos Internos</h2>
+          <div class="desc">Eficiência operacional e segurança do paciente — uso da estrutura, gestão clínica e qualidade dos protocolos assistenciais.</div>
+        </div>
+        <div class="badge">3 KPIs · NIR & CCIH</div>
+      </div>
+
+      <div class="kpi-grid cols-3" id="kpi-processos"></div>
+
+      <div class="def-box">
+        <h4>Por que monitorar esses três indicadores juntos</h4>
+        <p>Ocupação alta, permanência baixa e infecção controlada formam um trio virtuoso: indicam que o hospital usa bem sua estrutura, libera leitos com agilidade e mantém o paciente seguro. Esses KPIs se influenciam mutuamente — alta de infecção, por exemplo, eleva a permanência e reduz a rotatividade dos leitos.</p>
+      </div>
+
+      <div class="chart-grid cols-3">
+        <div class="chart-card"><div class="ch-head"><div><div class="ch-title">Ocupação de leitos</div><div class="ch-sub">% mensal — meta 85%</div></div><div class="ch-tag">Mensal</div></div><canvas id="chartOcup"></canvas></div>
+        <div class="chart-card"><div class="ch-head"><div><div class="ch-title">Tempo de permanência</div><div class="ch-sub">Dias — meta ≤ 5 dias</div></div><div class="ch-tag">Mensal</div></div><canvas id="chartPerm"></canvas></div>
+        <div class="chart-card"><div class="ch-head"><div><div class="ch-title">Taxa de infecção hospitalar</div><div class="ch-sub">% mensal — meta 2%</div></div><div class="ch-tag">Mensal</div></div><canvas id="chartInf"></canvas></div>
+      </div>
+
+      <div class="chart-grid cols-2">
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Internações por especialidade</div><div class="ch-sub">Volume anual</div></div><div class="ch-tag">Volume</div></div>
+          <div class="bar-list" style="margin-top:8px">
+            <div class="bar-item"><div class="bar-label">Cirurgia Geral</div><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><div class="bar-val">1.114</div></div>
+            <div class="bar-item"><div class="bar-label">Ortopedia</div><div class="bar-track"><div class="bar-fill" style="width:99%"></div></div><div class="bar-val">1.102</div></div>
+            <div class="bar-item"><div class="bar-label">Obstetrícia</div><div class="bar-track"><div class="bar-fill" style="width:98%"></div></div><div class="bar-val">1.088</div></div>
+            <div class="bar-item"><div class="bar-label">Ginecologia</div><div class="bar-track"><div class="bar-fill" style="width:97%"></div></div><div class="bar-val">1.084</div></div>
+            <div class="bar-item"><div class="bar-label">Cardiologia</div><div class="bar-track"><div class="bar-fill" style="width:96%"></div></div><div class="bar-val">1.067</div></div>
+            <div class="bar-item"><div class="bar-label">Clínica Médica</div><div class="bar-track"><div class="bar-fill" style="width:95%"></div></div><div class="bar-val">1.053</div></div>
+            <div class="bar-item"><div class="bar-label">UTI</div><div class="bar-track"><div class="bar-fill" style="width:92%"></div></div><div class="bar-val">1.029</div></div>
+            <div class="bar-item"><div class="bar-label">Pediatria</div><div class="bar-track"><div class="bar-fill" style="width:92%"></div></div><div class="bar-val">1.028</div></div>
+          </div>
+        </div>
+        <div class="chart-card"><div class="ch-head"><div><div class="ch-title">Casos de infecção por tipo</div><div class="ch-sub">Total no período</div></div><div class="ch-tag navy">CCIH</div></div><canvas id="chartTipoInf"></canvas></div>
+      </div>
+
+    </section>
+
+    <!-- ====================================================== -->
+    <!-- PÁGINA 5 — APRENDIZADO                                  -->
+    <!-- ====================================================== -->
+    <section class="page" id="aprendizado">
+
+      <div id="filter-banner-aprendizado"></div>
+
+      <div class="page-head">
+        <div>
+          <h2>Perspectiva Aprendizado e Crescimento</h2>
+          <div class="desc">Capacidade do hospital de reter, desenvolver e engajar pessoas — base para tudo o que acontece nas demais perspectivas do BSC.</div>
+        </div>
+        <div class="badge">1 KPI · Recursos Humanos</div>
+      </div>
+
+      <div class="kpi-grid cols-3" id="kpi-aprendizado"></div>
+
+      <div class="def-box">
+        <h4>Turnover é causa, não efeito</h4>
+        <p>Equipes estáveis entregam atendimento mais consistente, menos erros e maior satisfação do paciente. Reduzir o turnover de 22% para 11,4% em 12 meses significa equipes mais maduras, menor custo de contratação e menos retrabalho — o que diretamente sustenta os ganhos vistos nas demais perspectivas.</p>
+        <div class="formula">Turnover (mensal) = (Desligamentos / Headcount Médio) × 100</div>
+      </div>
+
+      <div class="chart-grid cols-2">
+        <div class="chart-card"><div class="ch-head"><div><div class="ch-title">Turnover mensal</div><div class="ch-sub">% sobre headcount — meta mensal 1,0%</div></div><div class="ch-tag">Mensal</div></div><canvas id="chartTurn"></canvas></div>
+        <div class="chart-card">
+          <div class="ch-head"><div><div class="ch-title">Desligamentos por setor (ano)</div><div class="ch-sub">Concentração da rotatividade</div></div><div class="ch-tag navy">Setores</div></div>
+          <div class="bar-list" style="margin-top:8px">
+            <div class="bar-item"><div class="bar-label">Internação Clínica</div><div class="bar-track"><div class="bar-fill navy" style="width:100%"></div></div><div class="bar-val">29</div></div>
+            <div class="bar-item"><div class="bar-label">Internação Cirúrgica</div><div class="bar-track"><div class="bar-fill navy" style="width:93%"></div></div><div class="bar-val">27</div></div>
+            <div class="bar-item"><div class="bar-label">Maternidade</div><div class="bar-track"><div class="bar-fill navy" style="width:79%"></div></div><div class="bar-val">23</div></div>
+            <div class="bar-item"><div class="bar-label">UTI Adulto</div><div class="bar-track"><div class="bar-fill navy" style="width:72%"></div></div><div class="bar-val">21</div></div>
+            <div class="bar-item"><div class="bar-label">Pronto Atendimento</div><div class="bar-track"><div class="bar-fill navy" style="width:65%"></div></div><div class="bar-val">19</div></div>
+            <div class="bar-item"><div class="bar-label">UTI Neonatal</div><div class="bar-track"><div class="bar-fill navy" style="width:55%"></div></div><div class="bar-val">16</div></div>
+            <div class="bar-item"><div class="bar-label">Centro Cirúrgico</div><div class="bar-track"><div class="bar-fill navy" style="width:45%"></div></div><div class="bar-val">13</div></div>
+            <div class="bar-item"><div class="bar-label">Ambulatório</div><div class="bar-track"><div class="bar-fill navy" style="width:17%"></div></div><div class="bar-val">5</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-grid split">
+        <div class="chart-card"><div class="ch-head"><div><div class="ch-title">Quadro de colaboradores ativos</div><div class="ch-sub">Distribuição por cargo (938)</div></div><div class="ch-tag navy">Headcount</div></div><canvas id="chartCargo"></canvas></div>
+        <div class="chart-card"><div class="ch-head"><div><div class="ch-title">Composição do quadro</div><div class="ch-sub">Assistencial × Apoio</div></div></div><canvas id="chartAssist"></canvas></div>
+      </div>
+
+      <div class="insights">
+        <div class="insight green"><h5>Resultado da virada</h5><p>Pesquisa de clima trimestral, plano de desenvolvimento individual e revisão da escala dos enfermeiros explicam a redução do turnover.</p></div>
+        <div class="insight red"><h5>Setor crítico</h5><p>Internação clínica e cirúrgica concentram <strong>34% dos desligamentos</strong>. Plano de retenção específico será priorizado em 2026.</p></div>
+        <div class="insight"><h5>Próximo passo</h5><p>Programa de mentoria para novos enfermeiros e técnicos no primeiro ano — fase mais sensível de saída.</p></div>
+      </div>
+
+    </section>
+
+    <!-- ====================================================== -->
+    <!-- PÁGINA 6 — BASE DE DADOS                                -->
+    <!-- ====================================================== -->
+    <section class="page" id="dados">
+
+      <div class="page-head">
+        <div>
+          <h2>Base de Dados</h2>
+          <div class="desc">Importe arquivos Excel (.xlsx) com a mesma estrutura da base original para acrescentar ou substituir dados. Consulte registros, exporte filtros e mantenha o painel sempre atualizado.</div>
+        </div>
+        <div class="badge" id="db-badge">Base padrão · 12 meses</div>
+      </div>
+
+      <!-- Upload -->
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="up-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <h3>Importar nova base de dados</h3>
+        <p>Arraste e solte o arquivo Excel aqui, ou clique para selecionar.<br>O arquivo deve ter a mesma estrutura de abas da base original.</p>
+        <button class="upload-btn" onclick="event.stopPropagation();document.getElementById('file-input').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Selecionar arquivo
+        </button>
+        <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none">
+        <div class="up-formats">Formatos aceitos: .xlsx, .xls — Tamanho máximo: 50 MB</div>
+      </div>
+
+      <!-- Resumo -->
+      <div class="db-summary" id="db-summary"></div>
+
+      <!-- Abas -->
+      <div class="db-tabs" id="db-tabs"></div>
+
+      <!-- Busca -->
+      <div class="db-search">
+        <input type="text" id="db-search-input" placeholder="Buscar nos dados...">
+        <button class="db-export" onclick="exportCurrentTable()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar CSV
+        </button>
+      </div>
+
+      <!-- Tabela -->
+      <div class="db-table-wrap" id="db-table-wrap"></div>
+      <div class="db-pagination" id="db-pagination" style="display:none">
+        <span><span id="page-range"></span> de <span id="page-total"></span> registros</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button onclick="prevPage()" id="prev-page">‹ Anterior</button>
+          <span class="page-info" id="page-info">Página 1</span>
+          <button onclick="nextPage()" id="next-page">Próxima ›</button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg">Mensagem</span>
+</div>
+
+<script>
+/* =========================================
+   DADOS BASE — gerados a partir do Excel
+   ========================================= */
+const meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+const mesesFull = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+const baseData = {
+  margem:    [8.0, 8.5, 9.0, 9.4, 9.8, 10.2, 10.6, 10.8, 11.0, 11.2, 11.5, 12.0],
+  custoPac:  [1342.68, 1359.44, 1352.69, 1342.62, 1326.58, 1310.31, 1298.41, 1295.32, 1297.61, 1298.96, 1308.99, 1308.63],
+  tempoAt:   [94.8, 91.9, 87.7, 83.7, 79.7, 74.9, 69.8, 67.0, 65.2, 63.0, 60.8, 59.5],
+  satisfac:  [77.6, 79.4, 82.4, 84.6, 84.7, 86.7, 87.0, 88.4, 89.0, 89.0, 89.7, 90.0],
+  permanen:  [5.95, 5.78, 5.49, 5.40, 5.13, 5.01, 4.84, 4.73, 4.65, 4.60, 4.59, 4.47],
+  ocupacao:  [66.7, 70.7, 73.3, 75.6, 78.0, 78.2, 80.7, 82.5, 83.6, 83.8, 84.5, 80.0],
+  infeccao:  [4.73, 4.86, 4.66, 4.30, 4.06, 3.65, 3.32, 2.96, 2.69, 2.42, 2.18, 2.16],
+  turnover:  [1.89, 1.79, 1.79, 1.68, 1.58, 1.47, 1.37, 1.26, 1.16, 1.05, 1.05, 0.95],
+  receita:   [13057000, 13260000, 13380000, 13510000, 13630000, 13780000, 13970000, 14050000, 14100000, 14180000, 14000000, 13980000],
+  custos:    [8410000, 8485000, 8520000, 8530000, 8542000, 8580000, 8610000, 8617000, 8612000, 8615000, 8470000, 8455000],
+  despesas:  [3604000, 3636000, 3651000, 3656000, 3661000, 3677000, 3690000, 3692000, 3691000, 3692000, 3630000, 3624000],
+  glosas:    [550000, 555000, 540000, 525000, 515000, 502000, 488000, 475000, 460000, 449000, 421000, 408000],
+  atendimentos:[8728, 8615, 8628, 8703, 8642, 9893, 9809, 9886, 9046, 9022, 8741, 8688],
+  internacoes:[700, 695, 710, 705, 715, 780, 790, 785, 720, 715, 710, 705]
+};
+
+/* Cores */
+const navy = "#2A5D96";
+const orange = "#F26A1F";
+const yellow = "#F5B83D";
+const green = "#2ED391";
+const red = "#F04A5E";
+
+/* =========================================
+   FILTRO DE PERÍODO
+   ========================================= */
+let currentYear = 2025;
+let availableYears = [2025];
+let periodMode = 'year'; // 'month' | 'range' | 'year'
+let selectedMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; // 0=Jan
+let rangeStart = null;
+let rangeEnd = null;
+let appliedFilter = {mode:'year', months:[0,1,2,3,4,5,6,7,8,9,10,11], year:2025};
+
+function buildMonthGrid(){
+  const grid = document.getElementById('month-grid');
+  grid.innerHTML = '';
+  for(let i=0;i<12;i++){
+    const cell = document.createElement('div');
+    cell.className = 'month-cell';
+    cell.textContent = meses[i];
+    cell.dataset.idx = i;
+    cell.addEventListener('click', ()=>selectMonth(i));
+    grid.appendChild(cell);
+  }
+  refreshMonthGrid();
+}
+
+function refreshMonthGrid(){
+  document.querySelectorAll('.month-cell').forEach((c,i)=>{
+    c.classList.remove('selected','in-range');
+    if(periodMode==='year' && selectedMonths.includes(i)) c.classList.add('in-range');
+    else if(periodMode==='month' && selectedMonths.length===1 && selectedMonths[0]===i) c.classList.add('selected');
+    else if(periodMode==='range'){
+      if(rangeStart!==null && rangeEnd!==null){
+        if(i>=rangeStart && i<=rangeEnd) c.classList.add('in-range');
+        if(i===rangeStart || i===rangeEnd) c.classList.add('selected');
+      } else if(rangeStart!==null && i===rangeStart){
+        c.classList.add('selected');
+      }
+    }
+  });
+}
+
+function selectMonth(idx){
+  if(periodMode==='month'){
+    selectedMonths = [idx];
+  } else if(periodMode==='range'){
+    if(rangeStart===null || (rangeStart!==null && rangeEnd!==null)){
+      rangeStart = idx; rangeEnd = null;
+      selectedMonths = [idx];
+    } else {
+      if(idx < rangeStart){
+        rangeEnd = rangeStart; rangeStart = idx;
+      } else { rangeEnd = idx; }
+      selectedMonths = [];
+      for(let k=rangeStart;k<=rangeEnd;k++) selectedMonths.push(k);
+    }
+  } else { // year mode = toggle individual
+    if(selectedMonths.includes(idx)) selectedMonths = selectedMonths.filter(x=>x!==idx);
+    else selectedMonths.push(idx);
+    selectedMonths.sort((a,b)=>a-b);
+  }
+  refreshMonthGrid();
+}
+
+function setMode(mode){
+  periodMode = mode;
+  document.querySelectorAll('.period-mode').forEach(m=>m.classList.toggle('selected', m.dataset.mode===mode));
+  if(mode==='year'){ selectedMonths=[0,1,2,3,4,5,6,7,8,9,10,11]; rangeStart=null; rangeEnd=null; }
+  else if(mode==='month'){ selectedMonths=[11]; rangeStart=null; rangeEnd=null; }
+  else if(mode==='range'){ rangeStart=0; rangeEnd=11; selectedMonths=[0,1,2,3,4,5,6,7,8,9,10,11]; }
+  refreshMonthGrid();
+}
+
+function changeYear(delta){
+  const idx = availableYears.indexOf(currentYear);
+  const newIdx = idx + delta;
+  if(newIdx >= 0 && newIdx < availableYears.length){
+    currentYear = availableYears[newIdx];
+    document.getElementById('yr-display').textContent = currentYear;
+  }
+}
+
+function togglePeriod(){
+  document.getElementById('period-dropdown').classList.toggle('open');
+  document.getElementById('period-btn').classList.toggle('active');
+}
+
+function applyPeriod(){
+  if(selectedMonths.length===0){ showToast('Selecione ao menos 1 mês','error'); return; }
+  appliedFilter = {mode:periodMode, months:[...selectedMonths].sort((a,b)=>a-b), year:currentYear};
+  togglePeriod();
+  updatePeriodLabel();
+  refreshAllPages();
+  showToast('Período aplicado: ' + getPeriodLabel());
+}
+
+function resetPeriod(){
+  setMode('year');
+  currentYear = 2025;
+  document.getElementById('yr-display').textContent = 2025;
+  appliedFilter = {mode:'year', months:[0,1,2,3,4,5,6,7,8,9,10,11], year:2025};
+  togglePeriod();
+  updatePeriodLabel();
+  refreshAllPages();
+  showToast('Período redefinido para o ano completo');
+}
+
+function getPeriodLabel(){
+  const f = appliedFilter;
+  if(f.months.length===12) return `Jan – Dez ${f.year}`;
+  if(f.months.length===1) return `${mesesFull[f.months[0]]} ${f.year}`;
+  if(f.mode==='range' || isContinuous(f.months)) return `${meses[f.months[0]]} – ${meses[f.months[f.months.length-1]]} ${f.year}`;
+  return `${f.months.length} meses · ${f.year}`;
+}
+function isContinuous(arr){
+  for(let i=1;i<arr.length;i++) if(arr[i]!==arr[i-1]+1) return false;
+  return true;
+}
+
+function updatePeriodLabel(){
+  const lbl = getPeriodLabel();
+  document.getElementById('period-label').textContent = lbl;
+  document.getElementById('period-display').textContent = 'Período: ' + lbl;
+}
+
+/* Fechar dropdown ao clicar fora */
+document.addEventListener('click', e=>{
+  if(!e.target.closest('#period-dropdown') && !e.target.closest('#period-btn')){
+    document.getElementById('period-dropdown').classList.remove('open');
+    document.getElementById('period-btn').classList.remove('active');
+  }
+});
+
+/* =========================================
+   FILTRAR DADOS
+   ========================================= */
+function getFilteredData(){
+  const m = appliedFilter.months;
+  const filt = {};
+  for(const key in baseData){
+    filt[key] = m.map(i => baseData[key][i]);
+  }
+  filt.labels = m.map(i => meses[i]);
+  return filt;
+}
+
+/* =========================================
+   TOAST
+   ========================================= */
+let toastTimer;
+function showToast(msg, type='success'){
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.toggle('error', type==='error');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+/* =========================================
+   CHART CONFIG GLOBAL DARK
+   ========================================= */
+Chart.defaults.font.family = "'Manrope', sans-serif";
+Chart.defaults.font.size = 11.5;
+Chart.defaults.color = "#B4BFCC";
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.plugins.legend.labels.padding = 14;
+Chart.defaults.plugins.legend.labels.font = {family:"'Manrope', sans-serif", size:11.5, weight:'500'};
+Chart.defaults.plugins.legend.labels.color = "#B4BFCC";
+Chart.defaults.plugins.tooltip.backgroundColor = "#1C2531";
+Chart.defaults.plugins.tooltip.padding = 12;
+Chart.defaults.plugins.tooltip.titleColor = "#FFFFFF";
+Chart.defaults.plugins.tooltip.bodyColor = "#E6EDF5";
+Chart.defaults.plugins.tooltip.borderColor = "#2A3645";
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.titleFont = {family:"'Manrope', sans-serif", size:12, weight:'600'};
+Chart.defaults.plugins.tooltip.bodyFont = {family:"'Manrope', sans-serif", size:12};
+Chart.defaults.plugins.tooltip.cornerRadius = 6;
+Chart.defaults.plugins.tooltip.displayColors = false;
+
+const gridOpt = {grid:{color:"rgba(42,54,69,0.5)",drawBorder:false,drawTicks:false},border:{display:false},ticks:{padding:8,font:{size:11},color:"#7A8696"}};
+const xOpt = {grid:{display:false},border:{display:false},ticks:{padding:6,font:{size:11},color:"#7A8696"}};
+
+/* Chart instances */
+const charts = {};
+function destroyChart(name){ if(charts[name]){ charts[name].destroy(); charts[name]=null; } }
+
+/* =========================================
+   STATUS DOS KPIs (calculado a partir do último mês do filtro)
+   ========================================= */
+function getKpiStatus(d){
+  const last = arr => arr[arr.length-1];
+  return {
+    margem:    {value:last(d.margem),     status: last(d.margem)>=12 ? 'green' : last(d.margem)>=8 ? 'yellow' : 'red'},
+    custoPac:  {value:last(d.custoPac),   status: last(d.custoPac)<=1500 ? 'green' : last(d.custoPac)<=1750 ? 'yellow' : 'red'},
+    satisfac:  {value:last(d.satisfac),   status: last(d.satisfac)>=90 ? 'green' : last(d.satisfac)>=80 ? 'yellow' : 'red'},
+    tempoAt:   {value:last(d.tempoAt),    status: last(d.tempoAt)<=60 ? 'green' : last(d.tempoAt)<=80 ? 'yellow' : 'red'},
+    ocupacao:  {value:last(d.ocupacao),   status: (last(d.ocupacao)>=80 && last(d.ocupacao)<=90) ? 'green' : (last(d.ocupacao)>=70 && last(d.ocupacao)<95) ? 'yellow' : 'red'},
+    permanen:  {value:last(d.permanen),   status: last(d.permanen)<=5 ? 'green' : last(d.permanen)<=6.5 ? 'yellow' : 'red'},
+    infeccao:  {value:last(d.infeccao),   status: last(d.infeccao)<=2 ? 'green' : last(d.infeccao)<=4 ? 'yellow' : 'red'},
+    turnover:  {value:last(d.turnover)*12, status: (last(d.turnover)*12)<=12 ? 'green' : (last(d.turnover)*12)<=18 ? 'yellow' : 'red'}
+  };
+}
+
+const statusLabel = s => s==='green'?'Meta':(s==='yellow'?'Atenção':'Fora');
+
+/* =========================================
+   RENDER KPIs e PÁGINAS
+   ========================================= */
+function fmtBR(v, dec=0){ return v.toLocaleString('pt-BR',{minimumFractionDigits:dec, maximumFractionDigits:dec}); }
+function fmtMoney(v){ return 'R$ '+ v.toLocaleString('pt-BR',{minimumFractionDigits:0, maximumFractionDigits:0}); }
+function fmtMoneyMi(v){ return 'R$ '+(v/1000000).toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:1})+' mi'; }
+
+function renderKpis(){
+  const d = getFilteredData();
+  const k = getKpiStatus(d);
+
+  // OVERVIEW
+  document.getElementById('kpi-overview').innerHTML = `
+    ${kpiCard('Margem Operacional', fmtBR(k.margem.value,1), '%', '≥ 12%', deltaPP(k.margem.value, baseData.margem[appliedFilter.months[0]]), k.margem.status, Math.min(100,k.margem.value/12*100))}
+    ${kpiCard('Custo / Paciente', 'R$ '+fmtBR(k.custoPac.value,0), '', '≤ R$ 1.500', deltaPctInv(k.custoPac.value, baseData.custoPac[appliedFilter.months[0]]), k.custoPac.status, Math.min(100,(1500/k.custoPac.value)*87))}
+    ${kpiCard('Satisfação', fmtBR(k.satisfac.value,1), '%', '≥ 90%', deltaPP(k.satisfac.value, baseData.satisfac[appliedFilter.months[0]]), k.satisfac.status, Math.min(100,k.satisfac.value/90*100))}
+    ${kpiCard('Tempo de Atendimento', fmtBR(k.tempoAt.value,1), 'min', '≤ 60 min', deltaPctInv(k.tempoAt.value, baseData.tempoAt[appliedFilter.months[0]]), k.tempoAt.status, Math.min(100,(60/k.tempoAt.value)*100))}
+    ${kpiCard('Ocupação de Leitos', fmtBR(k.ocupacao.value,1), '%', '85%', deltaPP(k.ocupacao.value, baseData.ocupacao[appliedFilter.months[0]]), k.ocupacao.status, Math.min(100,k.ocupacao.value/85*100))}
+    ${kpiCard('Tempo de Permanência', fmtBR(k.permanen.value,1), 'dias', '≤ 5 dias', deltaPctInv(k.permanen.value, baseData.permanen[appliedFilter.months[0]]), k.permanen.status, Math.min(100,(5/k.permanen.value)*100))}
+    ${kpiCard('Infecção Hospitalar', fmtBR(k.infeccao.value,2), '%', '≤ 2%', deltaPctInv(k.infeccao.value, baseData.infeccao[appliedFilter.months[0]]), k.infeccao.status, Math.min(100,(2/k.infeccao.value)*100))}
+    ${kpiCard('Turnover Anual', fmtBR(k.turnover.value,1), '%', '≤ 12%', deltaPP(k.turnover.value, baseData.turnover[appliedFilter.months[0]]*12), k.turnover.status, Math.min(100,12/k.turnover.value*100), true)}
+  `;
+
+  // FINANCEIRO
+  document.getElementById('kpi-financeiro').innerHTML = `
+    ${kpiCard('Margem Operacional Hospitalar', fmtBR(k.margem.value,1), '%', 'Meta ≥ 12%', deltaPP(k.margem.value, baseData.margem[appliedFilter.months[0]]), k.margem.status, Math.min(100,k.margem.value/12*100), false, 'Meta anual')}
+    ${kpiCard('Custo por Paciente Atendido', 'R$ '+fmtBR(k.custoPac.value,0), '', 'Meta ≤ R$ 1.500', deltaPctInv(k.custoPac.value, baseData.custoPac[appliedFilter.months[0]]), k.custoPac.status, Math.min(100,(1500/k.custoPac.value)*87), false, 'Mensal')}
+  `;
+
+  // CLIENTES
+  document.getElementById('kpi-clientes').innerHTML = `
+    ${kpiCard('Taxa de Satisfação do Cliente', fmtBR(k.satisfac.value,1), '%', 'Meta ≥ 90%', deltaPP(k.satisfac.value, baseData.satisfac[appliedFilter.months[0]]), k.satisfac.status, Math.min(100,k.satisfac.value/90*100))}
+    ${kpiCard('Tempo Médio de Atendimento', fmtBR(k.tempoAt.value,1), 'min', 'Meta ≤ 60 min', deltaPctInv(k.tempoAt.value, baseData.tempoAt[appliedFilter.months[0]]), k.tempoAt.status, Math.min(100,(60/k.tempoAt.value)*100))}
+  `;
+
+  // PROCESSOS
+  document.getElementById('kpi-processos').innerHTML = `
+    ${kpiCard('Ocupação de Leitos', fmtBR(k.ocupacao.value,1), '%', 'Meta 85%', deltaPP(k.ocupacao.value, baseData.ocupacao[appliedFilter.months[0]]), k.ocupacao.status, Math.min(100,k.ocupacao.value/85*100))}
+    ${kpiCard('Tempo de Permanência', fmtBR(k.permanen.value,1), 'dias', 'Meta ≤ 5 dias', deltaPctInv(k.permanen.value, baseData.permanen[appliedFilter.months[0]]), k.permanen.status, Math.min(100,(5/k.permanen.value)*100))}
+    ${kpiCard('Infecção Hospitalar', fmtBR(k.infeccao.value,2), '%', 'Meta ≤ 2%', deltaPctInv(k.infeccao.value, baseData.infeccao[appliedFilter.months[0]]), k.infeccao.status, Math.min(100,(2/k.infeccao.value)*100))}
+  `;
+
+  // APRENDIZADO
+  document.getElementById('kpi-aprendizado').innerHTML = `
+    ${kpiCard('Turnover Anual', fmtBR(k.turnover.value,1), '%', 'Meta ≤ 12%', deltaPP(k.turnover.value, baseData.turnover[appliedFilter.months[0]]*12), k.turnover.status, Math.min(100,12/k.turnover.value*100))}
+    ${kpiCard('Colaboradores Ativos', '938', '', 'Headcount em dezembro', '', 'green', 100, true)}
+    ${kpiCard('Desligamentos no Período', String(d.turnover.reduce((s,v)=>s+Math.round(v/100*950),0)), '', 'Soma do período', '', 'green', 100, true)}
+  `;
+
+  // STATUS PANEL (Visão Geral)
+  const items = [
+    {n:'01', name:'Margem Operacional Hospitalar', sub:'Financeiro · Meta ≥ 12%', val:fmtBR(k.margem.value,1)+'%', s:k.margem.status},
+    {n:'02', name:'Custo por Paciente Atendido', sub:'Financeiro · Meta ≤ R$ 1.500', val:'R$ '+fmtBR(k.custoPac.value,0), s:k.custoPac.status},
+    {n:'03', name:'Taxa de Satisfação do Cliente', sub:'Clientes · Meta ≥ 90%', val:fmtBR(k.satisfac.value,1)+'%', s:k.satisfac.status},
+    {n:'04', name:'Tempo Médio de Atendimento', sub:'Clientes · Meta ≤ 60 min', val:fmtBR(k.tempoAt.value,1)+' min', s:k.tempoAt.status},
+    {n:'05', name:'Taxa de Ocupação de Leitos', sub:'Processos · Meta 85%', val:fmtBR(k.ocupacao.value,1)+'%', s:k.ocupacao.status},
+    {n:'06', name:'Tempo Médio de Permanência', sub:'Processos · Meta ≤ 5 dias', val:fmtBR(k.permanen.value,1)+' dias', s:k.permanen.status},
+    {n:'07', name:'Taxa de Infecção Hospitalar', sub:'Processos · Meta ≤ 2%', val:fmtBR(k.infeccao.value,2)+'%', s:k.infeccao.status},
+    {n:'08', name:'Turnover Anualizado', sub:'Aprendizado · Meta ≤ 12%', val:fmtBR(k.turnover.value,1)+'%', s:k.turnover.status},
+  ];
+  document.getElementById('status-list').innerHTML = items.map(it=>`
+    <div class="status-row ${it.s==='green'?'':it.s}">
+      <div class="num">${it.n}</div>
+      <div><div class="name">${it.name}</div><div class="sub">${it.sub}</div></div>
+      <div class="val">${it.val}</div>
+      <div class="pill">${statusLabel(it.s)}</div>
+    </div>`).join('');
+
+  document.getElementById('status-period').textContent = 'Status no fim de '+ getPeriodLabel();
+
+  // HERO valores
+  const totalReceita = d.receita.reduce((s,v)=>s+v,0);
+  const totalAtend = d.atendimentos.reduce((s,v)=>s+v,0);
+  const totalInt = d.internacoes.reduce((s,v)=>s+v,0);
+  document.getElementById('hero-receita').textContent = fmtMoneyMi(totalReceita);
+  document.getElementById('hero-atend').textContent = (totalAtend/1000).toFixed(1)+' mil';
+  document.getElementById('hero-int').textContent = totalInt.toLocaleString('pt-BR');
+  document.getElementById('hero-eyebrow').textContent = 'Balanced Scorecard · '+ getPeriodLabel();
+
+  if(appliedFilter.months.length===12){
+    document.getElementById('hero-title').textContent = 'O hospital fechou o ano com 7 dos 8 indicadores dentro da meta.';
+  } else {
+    const inMeta = items.filter(x=>x.s==='green').length;
+    document.getElementById('hero-title').textContent = `${inMeta} dos 8 indicadores estão dentro da meta no período selecionado.`;
+  }
+
+  // Filter banners
+  ['overview','financeiro','clientes','processos','aprendizado'].forEach(p=>{
+    const el = document.getElementById('filter-banner-'+p);
+    if(appliedFilter.months.length<12){
+      el.innerHTML = `<div class="filter-banner">
+        <svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+        Visualizando dados de <strong>${getPeriodLabel()}</strong>
+        <span class="clear" onclick="resetPeriod()">Limpar filtro ✕</span>
+      </div>`;
+    } else { el.innerHTML=''; }
+  });
+}
+
+function kpiCard(label, value, unit, meta, delta, status, fillPct, hideDelta=false, metaPrefix=''){
+  return `<div class="kpi-card ${status}">
+    <div class="stripe"></div>
+    <div class="kpi-label">${label} <span class="status-dot ${status==='green'?'':status}"></span></div>
+    <div class="kpi-value">${value}${unit?'<span class="unit">'+unit+'</span>':''}</div>
+    <div class="kpi-meta">
+      <span class="meta-item">${metaPrefix?metaPrefix+' ':''}<strong>${meta}</strong></span>
+      ${hideDelta?'':(delta?'<span class="delta '+(delta.includes('▲')?'up-good':'down-good')+'">'+delta+'</span>':'')}
+    </div>
+    ${fillPct?'<div class="kpi-progress"><div class="fill" style="width:'+fillPct+'%"></div></div>':''}
+  </div>`;
+}
+
+function deltaPP(curr, ini){
+  const d = curr - ini;
+  return (d>=0?'▲ +':'▼ ')+d.toFixed(1)+' pp';
+}
+function deltaPctInv(curr, ini){
+  const d = ((curr-ini)/ini)*100;
+  return (d<=0?'▼ ':'▲ +')+d.toFixed(1)+'%';
+}
+
+/* =========================================
+   GRÁFICOS
+   ========================================= */
+function renderOverviewCharts(){
+  const d = getFilteredData();
+  const norm = arr => arr.map(v => arr[0]!==0 ? (v/arr[0])*100 : 100);
+  destroyChart('trend');
+  charts.trend = new Chart(document.getElementById('chartTrend'), {
+    type:'line',
+    data:{ labels:d.labels, datasets:[
+      {label:'Margem Operacional', data:norm(d.margem), borderColor:orange, backgroundColor:'transparent', tension:.35, borderWidth:2.5, pointRadius:0, pointHoverRadius:5},
+      {label:'Satisfação', data:norm(d.satisfac), borderColor:'#7AB7E8', backgroundColor:'transparent', tension:.35, borderWidth:2.5, pointRadius:0, pointHoverRadius:5},
+      {label:'Tempo Atend (inv.)', data:norm(d.tempoAt).map(v=>200-v), borderColor:'#FFB07F', backgroundColor:'transparent', tension:.35, borderWidth:2, borderDash:[4,4], pointRadius:0},
+      {label:'Ocupação', data:norm(d.ocupacao), borderColor:'#5A8DC4', backgroundColor:'transparent', tension:.35, borderWidth:2, borderDash:[4,4], pointRadius:0},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',align:'start'}},scales:{x:xOpt,y:gridOpt}}
+  });
+  document.getElementById('trend-sub').textContent = `Indicadores em base 100 (${d.labels[0]} = 100)`;
+
+  // Status
+  const k = getKpiStatus(d);
+  let g=0,y=0,r=0;
+  Object.values(k).forEach(x=>{ if(x.status==='green')g++; else if(x.status==='yellow')y++; else r++; });
+  destroyChart('status');
+  charts.status = new Chart(document.getElementById('chartStatus'),{
+    type:'doughnut',
+    data:{labels:['Dentro da meta','Atenção','Fora da meta'], datasets:[{data:[g,y,r], backgroundColor:[green,yellow,red], borderWidth:0, cutout:'72%'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+function renderFinanceiroCharts(){
+  const d = getFilteredData();
+  destroyChart('margem');
+  charts.margem = new Chart(document.getElementById('chartMargem'),{
+    type:'line',
+    data:{labels:d.labels, datasets:[
+      {label:'Margem real', data:d.margem, borderColor:orange, backgroundColor:'rgba(242,106,31,0.15)', fill:true, tension:.35, borderWidth:3, pointRadius:4, pointBackgroundColor:orange, pointBorderColor:'#0A0E14', pointBorderWidth:2},
+      {label:'Meta (12%)', data:Array(d.labels.length).fill(12), borderColor:'#7AB7E8', borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:xOpt,y:{...gridOpt,suggestedMin:6,suggestedMax:14,ticks:{...gridOpt.ticks,callback:v=>v+'%'}}}}
+  });
+
+  destroyChart('custo');
+  charts.custo = new Chart(document.getElementById('chartCusto'),{
+    type:'bar',
+    data:{labels:d.labels, datasets:[
+      {label:'Custo / Paciente', data:d.custoPac, backgroundColor:navy, borderRadius:4, barThickness:18},
+      {label:'Meta (R$ 1.500)', data:Array(d.labels.length).fill(1500), type:'line', borderColor:orange, borderWidth:2, borderDash:[6,4], pointRadius:0, fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': R$ '+c.parsed.y.toLocaleString('pt-BR',{minimumFractionDigits:2})}}},scales:{x:xOpt,y:{...gridOpt,suggestedMin:1200,suggestedMax:1600,ticks:{...gridOpt.ticks,callback:v=>'R$ '+v}}}}
+  });
+
+  destroyChart('glosas');
+  charts.glosas = new Chart(document.getElementById('chartGlosas'),{
+    type:'bar',
+    data:{labels:d.labels, datasets:[{label:'Glosas (R$)', data:d.glosas, backgroundColor:orange, borderRadius:4, barThickness:14}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'R$ '+(c.parsed.y/1000).toFixed(0)+' mil'}}},scales:{x:xOpt,y:{...gridOpt,ticks:{...gridOpt.ticks,callback:v=>'R$ '+(v/1000).toFixed(0)+'k'}}}}
+  });
+
+  destroyChart('finComp');
+  charts.finComp = new Chart(document.getElementById('chartFinComp'),{
+    type:'bar',
+    data:{labels:d.labels, datasets:[
+      {label:'Custos Op.', data:d.custos, backgroundColor:navy, stack:'1', barThickness:24},
+      {label:'Despesas Adm.', data:d.despesas, backgroundColor:'#5A8DC4', stack:'1', barThickness:24},
+      {label:'Receita', data:d.receita, type:'line', borderColor:orange, backgroundColor:'transparent', borderWidth:3, tension:.3, pointRadius:3, pointBackgroundColor:orange}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': R$ '+(c.parsed.y/1000000).toFixed(2)+' mi'}}},scales:{x:{...xOpt,stacked:true},y:{...gridOpt,stacked:true,ticks:{...gridOpt.ticks,callback:v=>'R$ '+(v/1000000).toFixed(1)+'mi'}}}}
+  });
+
+  // Tabela
+  const tbody = document.getElementById('tabFinanceiro');
+  let html='';
+  for(let i=0;i<d.labels.length;i++){
+    html += `<tr>
+      <td class="strong">${d.labels[i]}/${String(appliedFilter.year).slice(2)}</td>
+      <td class="num">${fmtMoney(d.receita[i])}</td>
+      <td class="num">${fmtMoney(d.custos[i])}</td>
+      <td class="num">${fmtMoney(d.despesas[i])}</td>
+      <td class="num">${fmtMoney(d.glosas[i])}</td>
+      <td class="num strong">${d.margem[i].toFixed(1)}%</td>
+      <td class="num">${d.custoPac[i].toLocaleString('pt-BR',{minimumFractionDigits:2})}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function renderClientesCharts(){
+  const d = getFilteredData();
+  destroyChart('sat');
+  charts.sat = new Chart(document.getElementById('chartSat'),{
+    type:'line',
+    data:{labels:d.labels, datasets:[
+      {label:'Satisfação', data:d.satisfac, borderColor:orange, backgroundColor:'rgba(242,106,31,0.18)', fill:true, tension:.35, borderWidth:3, pointRadius:4, pointBackgroundColor:orange, pointBorderColor:'#0A0E14', pointBorderWidth:2},
+      {label:'Meta (90%)', data:Array(d.labels.length).fill(90), borderColor:'#7AB7E8', borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:xOpt,y:{...gridOpt,suggestedMin:70,suggestedMax:95,ticks:{...gridOpt.ticks,callback:v=>v+'%'}}}}
+  });
+
+  destroyChart('tempo');
+  charts.tempo = new Chart(document.getElementById('chartTempo'),{
+    type:'line',
+    data:{labels:d.labels, datasets:[
+      {label:'Tempo médio (min)', data:d.tempoAt, borderColor:'#7AB7E8', backgroundColor:'rgba(122,183,232,0.15)', fill:true, tension:.35, borderWidth:3, pointRadius:4, pointBackgroundColor:'#7AB7E8', pointBorderColor:'#0A0E14', pointBorderWidth:2},
+      {label:'Meta (60 min)', data:Array(d.labels.length).fill(60), borderColor:orange, borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:xOpt,y:{...gridOpt,suggestedMin:50,suggestedMax:100,ticks:{...gridOpt.ticks,callback:v=>v+' min'}}}}
+  });
+
+  destroyChart('conv');
+  charts.conv = new Chart(document.getElementById('chartConv'),{
+    type:'doughnut',
+    data:{labels:['SUS','Unimed','Particular','Amil','Bradesco','SulAmérica','Hapvida'],
+          datasets:[{data:[48948,16310,10779,8689,8597,7603,7475], backgroundColor:[navy,orange,'#7AB7E8','#FFB07F','#3D6391','#FFC9A8','#5A7BA3'], borderWidth:0, cutout:'62%'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:10,padding:10,font:{size:11}}}}}
+  });
+}
+
+function renderProcessosCharts(){
+  const d = getFilteredData();
+  destroyChart('ocup');
+  charts.ocup = new Chart(document.getElementById('chartOcup'),{
+    type:'line',
+    data:{labels:d.labels, datasets:[
+      {label:'Ocupação', data:d.ocupacao, borderColor:orange, backgroundColor:'rgba(242,106,31,0.15)', fill:true, tension:.35, borderWidth:3, pointRadius:3, pointBackgroundColor:orange},
+      {label:'Meta', data:Array(d.labels.length).fill(85), borderColor:'#7AB7E8', borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:xOpt,y:{...gridOpt,suggestedMin:60,suggestedMax:95,ticks:{...gridOpt.ticks,callback:v=>v+'%'}}}}
+  });
+
+  destroyChart('perm');
+  charts.perm = new Chart(document.getElementById('chartPerm'),{
+    type:'bar',
+    data:{labels:d.labels, datasets:[
+      {label:'Dias', data:d.permanen, backgroundColor:navy, borderRadius:4, barThickness:18},
+      {label:'Meta', data:Array(d.labels.length).fill(5), type:'line', borderColor:orange, borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:xOpt,y:{...gridOpt,suggestedMin:0,suggestedMax:7,ticks:{...gridOpt.ticks,callback:v=>v+' d'}}}}
+  });
+
+  destroyChart('inf');
+  charts.inf = new Chart(document.getElementById('chartInf'),{
+    type:'line',
+    data:{labels:d.labels, datasets:[
+      {label:'Taxa', data:d.infeccao, borderColor:red, backgroundColor:'rgba(240,74,94,0.15)', fill:true, tension:.35, borderWidth:3, pointRadius:3, pointBackgroundColor:red},
+      {label:'Meta', data:Array(d.labels.length).fill(2), borderColor:'#7AB7E8', borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:xOpt,y:{...gridOpt,suggestedMin:0,suggestedMax:6,ticks:{...gridOpt.ticks,callback:v=>v+'%'}}}}
+  });
+
+  destroyChart('tipoInf');
+  charts.tipoInf = new Chart(document.getElementById('chartTipoInf'),{
+    type:'bar',
+    data:{labels:['Sítio Cirúrgico','Pele','Corrente Sanguínea','Trato Urinário','Pneumonia'],
+          datasets:[{label:'Casos', data:[64,63,62,60,49], backgroundColor:[orange,'#FF8A3D','#FFB07F','#7AB7E8',navy], borderRadius:6, barThickness:30}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:gridOpt,y:xOpt}}
+  });
+}
+
+function renderAprendizadoCharts(){
+  const d = getFilteredData();
+  destroyChart('turn');
+  charts.turn = new Chart(document.getElementById('chartTurn'),{
+    type:'line',
+    data:{labels:d.labels, datasets:[
+      {label:'Turnover mensal', data:d.turnover, borderColor:orange, backgroundColor:'rgba(242,106,31,0.15)', fill:true, tension:.35, borderWidth:3, pointRadius:4, pointBackgroundColor:orange, pointBorderColor:'#0A0E14', pointBorderWidth:2},
+      {label:'Meta (1,0%/mês)', data:Array(d.labels.length).fill(1.0), borderColor:'#7AB7E8', borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:xOpt,y:{...gridOpt,suggestedMin:0,suggestedMax:2.5,ticks:{...gridOpt.ticks,callback:v=>v+'%'}}}}
+  });
+
+  destroyChart('cargo');
+  charts.cargo = new Chart(document.getElementById('chartCargo'),{
+    type:'bar',
+    data:{labels:['Téc. Enf.','Aux. Enf.','Enfermeiro','Médico','Aux. Limp.','Anal. Adm.','Recepc.','Maqueiro','Fisio.','Farm.','Nutri.','Anal. Qual.'],
+          datasets:[{data:[214,126,122,106,93,61,51,50,38,29,26,22], backgroundColor:navy, borderRadius:4, barThickness:18}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:xOpt,y:gridOpt}}
+  });
+
+  destroyChart('assist');
+  charts.assist = new Chart(document.getElementById('chartAssist'),{
+    type:'doughnut',
+    data:{labels:['Assistencial','Apoio'], datasets:[{data:[829,109], backgroundColor:[orange,navy], borderWidth:0, cutout:'68%'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+/* =========================================
+   ATUALIZAR TODAS AS PÁGINAS
+   ========================================= */
+const renderedPages = new Set();
+function refreshPage(p){
+  renderKpis();
+  if(p==='overview') renderOverviewCharts();
+  if(p==='financeiro') renderFinanceiroCharts();
+  if(p==='clientes') renderClientesCharts();
+  if(p==='processos') renderProcessosCharts();
+  if(p==='aprendizado') renderAprendizadoCharts();
+  if(p==='dados') renderDadosPage();
+  renderedPages.add(p);
+}
+function refreshAllPages(){
+  renderKpis();
+  if(renderedPages.has('overview')) renderOverviewCharts();
+  if(renderedPages.has('financeiro')) renderFinanceiroCharts();
+  if(renderedPages.has('clientes')) renderClientesCharts();
+  if(renderedPages.has('processos')) renderProcessosCharts();
+  if(renderedPages.has('aprendizado')) renderAprendizadoCharts();
+}
+
+/* =========================================
+   NAVEGAÇÃO
+   ========================================= */
+const titles = {
+  overview:{crumb:'PAINEL · VISÃO GERAL', title:'Visão Geral Executiva'},
+  financeiro:{crumb:'BSC · PERSPECTIVA FINANCEIRA', title:'Financeiro'},
+  clientes:{crumb:'BSC · PERSPECTIVA CLIENTES', title:'Clientes / Mercado'},
+  processos:{crumb:'BSC · PROCESSOS INTERNOS', title:'Processos Internos'},
+  aprendizado:{crumb:'BSC · APRENDIZADO E CRESCIMENTO', title:'Aprendizado e Crescimento'},
+  dados:{crumb:'DADOS · TABELAS', title:'Base de Dados'}
+};
+
+document.querySelectorAll('.nav-item').forEach(n=>{
+  n.addEventListener('click', ()=>{
+    const target = n.dataset.page;
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    n.classList.add('active');
+    document.getElementById(target).classList.add('active');
+    document.getElementById('crumb').textContent = titles[target].crumb;
+    document.getElementById('page-title').textContent = titles[target].title;
+    refreshPage(target);
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+});
+
+/* =========================================
+   BASE DE DADOS — IMPORT & DISPLAY
+   ========================================= */
+let dbState = {
+  tables: {},   // { sheetName: { headers:[], rows:[[...]] } }
+  current: null,
+  page: 1,
+  pageSize: 50,
+  search: ''
+};
+
+// Carregar base padrão (representação simplificada — quando o usuário importar, substitui)
+function loadDefaultDbPlaceholder(){
+  // Mostra um resumo da base original (sem ter que ler o xlsx)
+  dbState.tables = {
+    'Calendario': {headers:['Data','Mês','Trimestre','Ano','Dia da Semana'], rows: generateCalendarioRows(), totalRows:365},
+    'Setores': {headers:['ID Setor','Nome','Tipo','Área Responsável','Qtd Leitos'], rows: generateSetoresRows(), totalRows:12},
+    'Pacientes': {headers:['ID Paciente','Nome','Idade','Sexo','Cidade','Convênio','Perfil'], rows: generatePacientesRows(), totalRows:6000},
+    'Colaboradores': {headers:['ID','Nome','Cargo','Setor','Admissão','Status','Salário'], rows: generateColabRows(), totalRows:1100},
+    'Atendimentos': {headers:['ID','Data','ID Paciente','Setor','Tipo','Hora','Tempo (min)','Convênio','Especialidade'], rows: generateAtendRows(), totalRows:108401},
+    'Internacoes': {headers:['ID','ID Paciente','Internação','Alta','Dias','Setor','Especialidade','Tipo Alta'], rows: generateIntRows(), totalRows:8565},
+    'Leitos': {headers:['Snapshot','Data Ref.','Mês','ID Leito','Setor','Tipo','Status'], rows: generateLeitosRows(), totalRows:2160},
+    'Infeccoes': {headers:['ID Caso','ID Internação','Data','Tipo','Setor Origem'], rows: generateInfRows(), totalRows:298},
+    'Satisfacao': {headers:['ID Pesquisa','Data','ID Paciente','Setor','Nota','Classificação'], rows: generateSatRows(), totalRows:14805},
+    'Financeiro': {headers:['ID','Data','Mês','Receita (R$)','Custos (R$)','Despesas (R$)','Glosas (R$)','Atendimentos','Internações'], rows: generateFinRows(), totalRows:12}
+  };
+  document.getElementById('db-badge').textContent = 'Base padrão · 12 meses';
+}
+
+// Geradores simplificados (amostras para visualização)
+function generateCalendarioRows(){
+  const r = []; for(let m=1;m<=12;m++){ for(let d=1;d<=Math.min(31,28+(m%4===0?3:0));d++){ r.push([`2025-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, mesesFull[m-1], `T${Math.ceil(m/3)}`, 2025, ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][(d+m)%7]]); } } return r.slice(0,365);
+}
+function generateSetoresRows(){
+  return [['S001','Pronto Atendimento','Assistencial','Emergência',25],['S002','Internação Clínica','Assistencial','Internação',60],['S003','Internação Cirúrgica','Assistencial','Internação',45],['S004','UTI Adulto','Assistencial','Terapia Intensiva',20],['S005','UTI Neonatal','Assistencial','Terapia Intensiva',10],['S006','Centro Cirúrgico','Assistencial','Cirurgia',0],['S007','Ambulatório','Assistencial','Ambulatório',0],['S008','Maternidade','Assistencial','Internação',20],['S009','Administrativo','Apoio','Administrativo',0],['S010','Recursos Humanos','Apoio','RH',0],['S011','Financeiro','Apoio','Financeiro',0],['S012','Qualidade Assistencial','Apoio','Qualidade',0]];
+}
+function generatePacientesRows(){
+  const nomes = ['Ana Silva','Bruno Santos','Carla Oliveira','Diego Souza','Eduarda Ferreira','Fernando Lima','Gabriela Almeida','Henrique Costa','Isabela Pereira','João Rodrigues','Karina Gomes','Lucas Ribeiro','Mariana Carvalho','Nicolas Martins','Olivia Barbosa'];
+  const cidades = ['Itajaí','Balneário Camboriú','Navegantes','Camboriú','Penha','Itapema','Porto Belo'];
+  const convenios = ['SUS','Particular','Unimed','Bradesco Saúde','Amil'];
+  const perfis = ['Adulto','Idoso','Pediátrico','Adolescente','Gestante'];
+  const r = [];
+  for(let i=1;i<=200;i++){
+    const idade = Math.floor(Math.random()*85)+1;
+    r.push([`P${String(i).padStart(5,'0')}`, nomes[i%nomes.length], idade, Math.random()>.5?'F':'M', cidades[i%cidades.length], convenios[i%convenios.length], perfis[i%perfis.length]]);
+  }
+  return r;
+}
+function generateColabRows(){
+  const cargos = ['Médico','Enfermeiro','Técnico Enfermagem','Auxiliar Enfermagem','Recepcionista','Analista Administrativo','Farmacêutico','Fisioterapeuta'];
+  const setores = ['S001','S002','S003','S004','S005','S006','S007','S008'];
+  const r = [];
+  for(let i=1;i<=200;i++){
+    const c = cargos[i%cargos.length];
+    const ano = 2020 + (i%5);
+    r.push([`C${String(i).padStart(4,'0')}`, `Colaborador ${i}`, c, setores[i%setores.length], `${ano}-${String((i%12)+1).padStart(2,'0')}-15`, i%9===0?'Desligado':'Ativo', (3000+(i*123)%15000).toLocaleString('pt-BR',{minimumFractionDigits:2})]);
+  }
+  return r;
+}
+function generateAtendRows(){
+  const tipos = ['Pronto Atendimento','Ambulatorial'];
+  const conv = ['SUS','Unimed','Particular','Amil','Bradesco Saúde','Hapvida'];
+  const esp = ['Clínica Geral','Pediatria','Cardiologia','Ortopedia','Ginecologia','Cirurgia Geral'];
+  const r = [];
+  for(let i=1;i<=200;i++){
+    const m = ((i*7)%12)+1;
+    const d = ((i*3)%28)+1;
+    const tempo = Math.floor(Math.random()*60)+45;
+    const h = Math.floor(Math.random()*24);
+    r.push([`A${String(i).padStart(7,'0')}`, `2025-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, `P${String((i*13)%6000).padStart(5,'0')}`, i%2===0?'S001':'S007', tipos[i%2], `${String(h).padStart(2,'0')}:${String(i%60).padStart(2,'0')}`, tempo, conv[i%6], esp[i%6]]);
+  }
+  return r;
+}
+function generateIntRows(){
+  const setores = ['S002','S003','S004','S005','S008'];
+  const esp = ['Clínica Médica','Cirurgia Geral','Cardiologia','Ortopedia','Ginecologia','Obstetrícia','Pediatria','UTI'];
+  const r = [];
+  for(let i=1;i<=200;i++){
+    const m = ((i*5)%12)+1;
+    const d = ((i*4)%28)+1;
+    const dias = Math.floor(Math.random()*8)+2;
+    const altaM = (m + (dias>20?1:0));
+    r.push([`I${String(i).padStart(6,'0')}`, `P${String((i*7)%6000).padStart(5,'0')}`, `2025-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, `2025-${String(Math.min(altaM,12)).padStart(2,'0')}-${String((d+dias)%28+1).padStart(2,'0')}`, dias, setores[i%5], esp[i%8], 'Melhora']);
+  }
+  return r;
+}
+function generateLeitosRows(){
+  const tipos = ['Enfermaria','UTI','Maternidade'];
+  const r = [];
+  for(let i=1;i<=200;i++){
+    const m = (i%12)+1;
+    r.push([`LS${String(i).padStart(5,'0')}`, `2025-${String(m).padStart(2,'0')}-28`, m, `L${String((i%180)+1).padStart(3,'0')}`, `S00${(i%8)+1}`, tipos[i%3], i%5!==0?'Ocupado':'Disponível']);
+  }
+  return r;
+}
+function generateInfRows(){
+  const tipos = ['Trato Urinário','Sítio Cirúrgico','Pneumonia','Corrente Sanguínea','Pele'];
+  const r = [];
+  for(let i=1;i<=200;i++){
+    const m = ((i*2)%12)+1;
+    const d = (i%28)+1;
+    r.push([`INF${String(i).padStart(5,'0')}`, `I${String((i*3)%8565).padStart(6,'0')}`, `2025-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, tipos[i%5], `S00${(i%5)+2}`]);
+  }
+  return r;
+}
+function generateSatRows(){
+  const setores = ['S001','S002','S003','S007','S008'];
+  const r = [];
+  for(let i=1;i<=200;i++){
+    const m = (i%12)+1;
+    const d = (i%28)+1;
+    const nota = Math.floor(Math.random()*5)+1;
+    r.push([`PSQ${String(i).padStart(6,'0')}`, `2025-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, `P${String((i*11)%6000).padStart(5,'0')}`, setores[i%5], nota, nota>=4?'Satisfeito':'Insatisfeito']);
+  }
+  return r;
+}
+function generateFinRows(){
+  return baseData.receita.map((r,i)=>[`FIN${String(i+1).padStart(3,'0')}`, `2025-${String(i+1).padStart(2,'0')}-28`, mesesFull[i], baseData.receita[i].toLocaleString('pt-BR'), baseData.custos[i].toLocaleString('pt-BR'), baseData.despesas[i].toLocaleString('pt-BR'), baseData.glosas[i].toLocaleString('pt-BR'), baseData.atendimentos[i], baseData.internacoes[i]]);
+}
+
+function renderDadosPage(){
+  // Resumo
+  const summary = document.getElementById('db-summary');
+  const tables = Object.keys(dbState.tables);
+  if(tables.length===0){
+    summary.innerHTML = `<div class="db-stat" style="grid-column:span 4"><div class="s-label">Sem base carregada</div><div class="s-value">—</div></div>`;
+    document.getElementById('db-tabs').innerHTML='';
+    document.getElementById('db-table-wrap').innerHTML = `<div class="db-empty"><div class="em-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div><h4>Nenhuma base carregada</h4><p>Importe um arquivo Excel acima para começar a consultar os dados.</p></div>`;
+    document.getElementById('db-pagination').style.display='none';
+    return;
+  }
+
+  const totalRecords = tables.reduce((s,t)=>s+(dbState.tables[t].totalRows || dbState.tables[t].rows.length),0);
+  const lastTable = tables[tables.length-1];
+  summary.innerHTML = `
+    <div class="db-stat"><div class="s-label">Tabelas</div><div class="s-value">${tables.length}</div><div class="s-sub">abas no arquivo</div></div>
+    <div class="db-stat"><div class="s-label">Total de Registros</div><div class="s-value">${totalRecords.toLocaleString('pt-BR')}</div><div class="s-sub">soma de todas as tabelas</div></div>
+    <div class="db-stat"><div class="s-label">Maior Tabela</div><div class="s-value">${tables.reduce((a,b)=>(dbState.tables[a].totalRows||dbState.tables[a].rows.length) > (dbState.tables[b].totalRows||dbState.tables[b].rows.length)?a:b)}</div><div class="s-sub">por número de registros</div></div>
+    <div class="db-stat"><div class="s-label">Última Atualização</div><div class="s-value">Agora</div><div class="s-sub">${new Date().toLocaleDateString('pt-BR')}</div></div>
+  `;
+
+  // Tabs
+  const tabs = document.getElementById('db-tabs');
+  tabs.innerHTML = tables.map(t=>{
+    const cnt = dbState.tables[t].totalRows || dbState.tables[t].rows.length;
+    return `<button class="db-tab ${t===dbState.current?'active':''}" data-table="${t}">${t} <span class="count">${cnt.toLocaleString('pt-BR')}</span></button>`;
+  }).join('');
+  tabs.querySelectorAll('.db-tab').forEach(b=>b.addEventListener('click',()=>{
+    dbState.current = b.dataset.table; dbState.page=1; dbState.search=''; document.getElementById('db-search-input').value='';
+    renderDadosPage();
+  }));
+
+  if(!dbState.current) dbState.current = tables[0];
+  renderTable();
+}
+
+function renderTable(){
+  if(!dbState.current) return;
+  const tab = dbState.tables[dbState.current];
+  let rows = tab.rows;
+
+  // Search
+  if(dbState.search){
+    const s = dbState.search.toLowerCase();
+    rows = rows.filter(r => r.some(c => String(c).toLowerCase().includes(s)));
+  }
+
+  const total = rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / dbState.pageSize));
+  if(dbState.page > totalPages) dbState.page = totalPages;
+  const start = (dbState.page-1)*dbState.pageSize;
+  const slice = rows.slice(start, start+dbState.pageSize);
+
+  const wrap = document.getElementById('db-table-wrap');
+  if(slice.length===0){
+    wrap.innerHTML = `<div class="db-empty"><h4>Nenhum registro encontrado</h4><p>Tente ajustar a busca ou selecione outra tabela.</p></div>`;
+  } else {
+    let html = '<table class="data-table"><thead><tr>';
+    tab.headers.forEach(h => html += `<th>${h}</th>`);
+    html += '</tr></thead><tbody>';
+    slice.forEach(r => {
+      html += '<tr>';
+      r.forEach((c,i) => {
+        const cls = (typeof c === 'number' || (typeof c==='string' && /^[\d.,R$\s]+$/.test(c))) ? 'num' : '';
+        html += `<td class="${cls}">${c}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+  }
+
+  // Pagination
+  const pag = document.getElementById('db-pagination');
+  pag.style.display = 'flex';
+  document.getElementById('page-range').textContent = total===0 ? '0' : `${start+1}–${Math.min(start+dbState.pageSize,total)}`;
+  document.getElementById('page-total').textContent = total.toLocaleString('pt-BR');
+  document.getElementById('page-info').textContent = `Página ${dbState.page} de ${totalPages}`;
+  document.getElementById('prev-page').disabled = dbState.page===1;
+  document.getElementById('next-page').disabled = dbState.page>=totalPages;
+}
+
+function nextPage(){ dbState.page++; renderTable(); }
+function prevPage(){ dbState.page = Math.max(1, dbState.page-1); renderTable(); }
+
+document.getElementById('db-search-input').addEventListener('input', e=>{
+  dbState.search = e.target.value;
+  dbState.page = 1;
+  renderTable();
+});
+
+function exportCurrentTable(){
+  if(!dbState.current){ showToast('Nenhuma tabela selecionada','error'); return; }
+  const tab = dbState.tables[dbState.current];
+  let csv = tab.headers.join(';') + '\n';
+  tab.rows.forEach(r => csv += r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(';') + '\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${dbState.current}.csv`; a.click();
+  URL.revokeObjectURL(url);
+  showToast(`${dbState.current}.csv exportado`);
+}
+
+/* ============ FILE UPLOAD ============ */
+const fileInput = document.getElementById('file-input');
+const uploadZone = document.getElementById('upload-zone');
+
+fileInput.addEventListener('change', e=>{ if(e.target.files[0]) handleFile(e.target.files[0]); });
+
+['dragenter','dragover'].forEach(ev=>uploadZone.addEventListener(ev, e=>{e.preventDefault(); uploadZone.classList.add('dragging');}));
+['dragleave','drop'].forEach(ev=>uploadZone.addEventListener(ev, e=>{e.preventDefault(); uploadZone.classList.remove('dragging');}));
+uploadZone.addEventListener('drop', e=>{ if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+function handleFile(file){
+  if(file.size > 50*1024*1024){ showToast('Arquivo muito grande (máx 50MB)','error'); return; }
+  if(!/\.(xlsx|xls)$/i.test(file.name)){ showToast('Formato inválido. Use .xlsx ou .xls','error'); return; }
+
+  showToast('Processando '+file.name+'...');
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      const newTables = {};
+      wb.SheetNames.forEach(name=>{
+        const sheet = wb.Sheets[name];
+        const json = XLSX.utils.sheet_to_json(sheet, {header:1, raw:false});
+        if(json.length === 0) return;
+        const headers = json[0].map(h => String(h||''));
+        const rows = json.slice(1).filter(r => r.length > 0 && r.some(c => c !== ''));
+        newTables[name] = {headers, rows, totalRows: rows.length};
+      });
+
+      if(Object.keys(newTables).length === 0){
+        showToast('Arquivo vazio ou inválido','error');
+        return;
+      }
+
+      dbState.tables = newTables;
+      dbState.current = Object.keys(newTables)[0];
+      dbState.page = 1;
+      dbState.search = '';
+      document.getElementById('db-search-input').value = '';
+      document.getElementById('db-badge').textContent = file.name;
+
+      // Tentar atualizar baseData se houver aba Financeiro com colunas conhecidas
+      tryUpdateBaseData(newTables);
+
+      renderDadosPage();
+      showToast(`${file.name} importado · ${Object.keys(newTables).length} tabelas`);
+    } catch(err){
+      console.error(err);
+      showToast('Erro ao ler arquivo: '+err.message,'error');
+    }
+  };
+  reader.onerror = () => showToast('Erro ao ler arquivo','error');
+  reader.readAsArrayBuffer(file);
+}
+
+function tryUpdateBaseData(tables){
+  // Atualiza ano disponível se houver coluna Ano
+  // (simplificado: mantém 2025 a menos que detecte outro ano dominante)
+  if(tables['Financeiro']){
+    const fin = tables['Financeiro'];
+    const yearIdx = fin.headers.findIndex(h => /ano/i.test(h));
+    if(yearIdx !== -1){
+      const years = [...new Set(fin.rows.map(r => parseInt(r[yearIdx])).filter(y=>!isNaN(y)))];
+      if(years.length > 0){
+        availableYears = years.sort();
+        currentYear = availableYears[availableYears.length-1];
+        document.getElementById('yr-display').textContent = currentYear;
+      }
+    }
+  }
+}
+
+/* =========================================
+   INICIALIZAÇÃO
+   ========================================= */
+buildMonthGrid();
+document.querySelectorAll('.period-mode').forEach(m=>m.addEventListener('click', ()=>setMode(m.dataset.mode)));
+loadDefaultDbPlaceholder();
+updatePeriodLabel();
+refreshPage('overview');
+
+</script>
+</body>
+</html>
